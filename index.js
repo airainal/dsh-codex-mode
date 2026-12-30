@@ -8,7 +8,8 @@
  * - The step wrapper owns one protocol invariant DSH does not enforce: an
  *   assistant message that invokes tools must also carry visible commentary.
  *   When the model emits only tool calls, the driver commits a short localized
- *   progress block with the assistant message, before the tools run.
+ *   progress block with the assistant message, before the tools run. The
+ *   append boundary handles both the single-event and batched overloads.
  * - `agent/turn-stopping` gives the model one nudge when it tries to stop with
  *   unfinished todos, which is Codex's "keep going" behavior expressed as a
  *   durable steer into the same turn.
@@ -406,12 +407,24 @@ function installCodexStepProtocol(ctx, agent) {
     const chinese = latestUserMessageIsChinese(session, decision?.messages);
     const hadOwnAppend = Object.prototype.hasOwnProperty.call(session, 'append');
     const originalAppend = session.append;
-    const codexAppend = function append(type, data, intent) {
-      const next = type === 'assistant/message' && isCodexMode(ctx, agent)
-        ? withCodexCommentary(data, chinese)
-        : data;
-      return originalAppend.call(this, type, next, intent);
-    };
+    const codexAppend = new Proxy(originalAppend, {
+      apply(target, thisArg, args) {
+        if (!isCodexMode(ctx, agent)) return Reflect.apply(target, thisArg, args);
+        if (Array.isArray(args[0])) {
+          const inputs = args[0].map((input) => {
+            if (!Array.isArray(input) || input[0] !== 'assistant/message') return input;
+            return [input[0], withCodexCommentary(input[1], chinese), ...input.slice(2)];
+          });
+          return Reflect.apply(target, thisArg, [inputs, ...args.slice(1)]);
+        }
+        if (args[0] !== 'assistant/message') return Reflect.apply(target, thisArg, args);
+        return Reflect.apply(target, thisArg, [
+          args[0],
+          withCodexCommentary(args[1], chinese),
+          ...args.slice(2),
+        ]);
+      },
+    });
 
     let patched = false;
     try {
@@ -541,7 +554,7 @@ function setupAgent(ctx, agent, setup) {
       if (payload.agent !== agent) return;
       if (setup.nudged.get(agent.id) === payload.turn) return;
 
-      const todos = ctx.sessionProjections.stateOf(agent.session, 'todos');
+      const todos = ctx.sessionData.getState(agent.session, 'todos')?.value;
       if (!Array.isArray(todos) || todos.length === 0) return;
       if (!todos.some((todo) => todo.status !== 'completed')) return;
 
@@ -676,7 +689,7 @@ export const inject = [
   'agents',
   'permissionPresets',
   'systemPrompt',
-  'sessionProjections',
+  'sessionData',
   'commands',
   'storageDomain',
 ];

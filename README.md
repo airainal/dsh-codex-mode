@@ -30,9 +30,9 @@ tool loop.
 
 ## Requirements
 
-- DSH Desktop or Web with the Plugin Manager. Tested with DSH `0.2.2-rc.3`.
-- The package declares `engines.dsh: ^0.2.1-rc.1`; install it on a 0.2.x
-  runtime.
+- DSH Desktop or Web with the Plugin Manager. This compatibility build targets
+  DSH `0.4.0-rc.2`.
+- The package declares `engines.dsh: ^0.4.0-rc.2`.
 - Git and network access to GitHub for the first install.
 
 ## Install
@@ -67,7 +67,7 @@ the release asset URL or the downloaded `.tgz` path into **Plugins → Install
 bundle**:
 
 ```text
-https://github.com/airainal/dsh-codex-mode/releases/download/v1.1.1/dsh-codex-mode-1.1.1.tgz
+https://github.com/airainal/dsh-codex-mode/releases/download/v1.1.2/dsh-codex-mode-1.1.2.tgz
 ```
 
 ### After installing
@@ -154,8 +154,9 @@ text could only come from the Host driver. The test was run locally against DSH
 
 ## Scope and limitations
 
-- The package targets DSH `0.2.1-rc.x`. It uses the live agent's `step` and the
-  session append boundary; a future DSH release can change those internals.
+- This compatibility build targets DSH `0.4.0-rc.2`. It uses the live agent's
+  `step` and the session append boundary; a future DSH release can change those
+  internals.
 - It is not a complete Codex engine. Freeform `apply_patch`, Codex-style
   one-tool scheduling, shell/output limits, and Codex compaction thresholds are
   not implemented.

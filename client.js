@@ -163,15 +163,15 @@ window.__ModuleLoader__.load({
 		}
 
 		/**
-		 * Resolve one Client Remote namespace without depending on the parent
-		 * facade carrying it as a property.
+		 * Resolve one Client Remote namespace through the dotted `ctx.remote`
+		 * property access that remains unchanged alongside colon service keys.
 		 * @param ctx - Client root context.
 		 * @param name - namespace name such as `commands`.
 		 * @returns the namespace service, or undefined.
 		 */
 		function remoteNamespace(ctx, name) {
 			try {
-				return ctx.get(`remote.${name}`);
+				return ctx.remote?.[name];
 			} catch (_error) {
 				return undefined;
 			}
@@ -782,7 +782,7 @@ window.__ModuleLoader__.load({
 		}
 
 		/** Required Client services. */
-		const inject = ['slots', 'locale', 'remote', 'remote.commands', 'remote.permissionPresets'];
+		const inject = ['slots', 'locale', 'remote', 'remote:commands', 'remote:permissionPresets'];
 
 		/**
 		 * Mount the replacement current-session permission control.
